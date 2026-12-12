@@ -134,6 +134,32 @@ describe('custom elements', () => {
 		await vi.waitFor(async () => expect(await getDrawnTexts(button)).toContain('Changed Default'))
 	})
 
+	test('its editor previews the defaults of its inputs as a button draws them', async () => {
+		const { controlId, elementId } = await createLabelCustomElement()
+		await app.trpc().controls.buildingBlockInputs.add({
+			controlId,
+			field: { type: 'expression', id: 'calc', label: 'Calc', default: '2 + 3' },
+		})
+
+		const customElement = app.registry.controls.getControl(controlId) as ControlCustomElement
+		const textId = customElement.layeredStyleGetElements()[0].id
+		await app.trpc().controls.styles.updateOption({
+			controlId,
+			elementId: textId,
+			key: 'text',
+			value: exprExpr('`${$(options:label)} ${$(options:calc)}`'),
+		})
+
+		expect(customElement.layeredStyleIsolatedVariableValues()).toEqual({
+			'options:label': 'Default',
+			'options:calc': 5,
+		})
+
+		const button = app.createButton({ pageNumber: 1, row: 1, column: 1 })
+		await addUse(button, elementId)
+		await vi.waitFor(async () => expect(await getDrawnTexts(button)).toContain('Default 5'))
+	})
+
 	test('its elements see only its inputs, not the variables of the button or any others', async () => {
 		const { controlId, elementId } = await createLabelCustomElement()
 		app.createCustomVariable('shared', 'Shared')
